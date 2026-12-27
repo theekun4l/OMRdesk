@@ -4,6 +4,7 @@ services:
     runtime: python
     plan: free
     region: singapore
+    rootDir: OMRdesk-Render
     buildCommand: pip install --no-cache-dir -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120 server:app
     healthCheckPath: /healthz
