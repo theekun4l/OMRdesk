@@ -5,6 +5,8 @@ from psycopg2.extensions import make_dsn
 
 
 class Database:
+    primary_key = "SERIAL PRIMARY KEY"
+
     def __init__(self, url):
         self.conn = psycopg2.connect(make_dsn(url,connect_timeout=10),cursor_factory=RealDictCursor)
 
@@ -33,12 +35,12 @@ class Database:
         self.execute('SELECT pg_advisory_xact_lock(80428105)')
 
     def create_schema(self):
-        self.execute("""CREATE TABLE IF NOT EXISTS exams (
-            id SERIAL PRIMARY KEY, name TEXT NOT NULL, answers TEXT NOT NULL, options INTEGER NOT NULL,
+        self.execute(f"""CREATE TABLE IF NOT EXISTS exams (
+            id {self.primary_key}, name TEXT NOT NULL, answers TEXT NOT NULL, options INTEGER NOT NULL,
             reward INTEGER NOT NULL, penalty INTEGER NOT NULL, sample INTEGER DEFAULT 0,
             revision INTEGER DEFAULT 1, layout TEXT)""")
-        self.execute("""CREATE TABLE IF NOT EXISTS sheets (
-            id SERIAL PRIMARY KEY, exam_id INTEGER REFERENCES exams(id) ON DELETE CASCADE,
+        self.execute(f"""CREATE TABLE IF NOT EXISTS sheets (
+            id {self.primary_key}, exam_id INTEGER REFERENCES exams(id) ON DELETE CASCADE,
             name TEXT, image BYTEA, thumb BYTEA, grids TEXT, marks TEXT, finished INTEGER DEFAULT 0,
             version INTEGER DEFAULT 1)""")
         self.execute('CREATE INDEX IF NOT EXISTS exam_sheets ON sheets(exam_id)')

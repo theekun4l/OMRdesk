@@ -1,4 +1,4 @@
-"""Parse admin-supplied lists without silently shifting question numbers."""
+"""Parse uploaded lists without silently shifting question numbers."""
 import csv
 import io
 import re
@@ -8,10 +8,10 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 
-def sheet_rows(file):
+def sheet_rows(file, demo):
     try:
         with zipfile.ZipFile(file) as z:
-            if sum(f.file_size for f in z.infolist()) > 64*1024*1024:
+            if sum(f.file_size for f in z.infolist()) > (2 if demo else 64)*1024*1024:
                 raise ValueError("Please upload a smaller workbook or export the answer column as CSV.")
     except zipfile.BadZipFile as exc:
         raise ValueError("Invalid Excel file. Save it as .xlsx or CSV.") from exc
@@ -21,8 +21,14 @@ def sheet_rows(file):
         try:
             first = book.worksheets[0]
             first.reset_dimensions()
-            return [[str(v).strip() if v is not None else '' for v in row]
-                    for row in first.iter_rows(values_only=True)]
+            rows = []
+            cells = 0
+            for row in first.iter_rows(values_only=True):
+                cells += len(row)
+                if demo and (len(rows) > 2000 or cells > 20000):
+                    raise ValueError("Workbook too large for the demo.")
+                rows.append([str(v).strip() if v is not None else '' for v in row])
+            return rows
         finally:
             book.close()
     except Exception as exc:
@@ -50,11 +56,11 @@ def text_rows(file):
     return rows
 
 
-def parse_answers(file):
+def parse_answers(file, demo=False):
     ext = Path(file.filename).suffix.lower()
     if ext not in ('.xlsx', '.csv', '.txt'):
         raise ValueError("Choose an XLSX, CSV or TXT answer list.")
-    rows = sheet_rows(file.stream) if ext == '.xlsx' else text_rows(file.stream)
+    rows = sheet_rows(file.stream, demo) if ext == '.xlsx' else text_rows(file.stream)
     for row in rows:
         while row and not row[-1]:
             row.pop()
@@ -85,6 +91,8 @@ def parse_answers(file):
         elif len(rows)>1 and len(row)!=1:
             raise ValueError("Use one answer per row, or two columns labelled Question and Answer.")
         for value in row:
+            if demo and len(answers) >= 2000:
+                raise ValueError("Use up to 2000 questions in the public demo.")
             value = value.upper().strip()
             if not 1 <= len(value) <= 12 or value.startswith('=') or not value.isprintable():
                 raise ValueError(f"Invalid answer for Q{len(answers)+1}. Use plain values of up to 12 characters.")

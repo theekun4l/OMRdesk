@@ -3,20 +3,36 @@ import io
 import json
 import os
 import hmac
+import secrets
+import sqlite3
+from datetime import timedelta
+from functools import cache
 from threading import Lock
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from flask import Flask, Response, abort, g, jsonify, request
+from flask import Blueprint, Flask, Response, abort, g, jsonify, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
 import omr
 from answer_list import parse_answers
 
 from storage import Database
+from demo import DemoPool
 
-app = Flask(__name__, static_folder='public/static', static_url_path='/static')
-app.config.update(MAX_CONTENT_LENGTH=26*1024*1024)
+app = Flask(__name__, template_folder='.', static_folder='public/static', static_url_path='/static')
+app.config.update(
+    MAX_CONTENT_LENGTH=26*1024*1024,
+    SECRET_KEY=secrets.token_bytes(32),
+    SESSION_COOKIE_NAME='__Host-omr-admin',
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Strict',
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=4),
+)
+api = Blueprint('private', __name__)
+demos = DemoPool()
+DEMO_COOKIE = '__Host-omr-demo'
 PASSWORD = os.environ.get('OMR_ADMIN_PASSWORD', '').encode()
 DATABASE = os.environ.get('DATABASE_URL')
 ROOT = Path(__file__).parent
@@ -26,9 +42,26 @@ init_lock = Lock()
 
 
 def db():
-    if 'db' not in g:
-        g.db = Database(DATABASE)
+    # The matched blueprint selects storage. Never fall back to Postgres.
     return g.db
+
+
+@cache
+def sample():
+    with (DEMO/'answer-key-80.csv').open(encoding='utf-8-sig') as f:
+        answers = [row['Answer'] for row in csv.DictReader(f)]
+    scan = omr.read_scan(DEMO/'demo-omr-80.png')
+    grids = omr.detect(scan, len(answers), 4)
+    return (json.dumps(answers), scan_jpeg(scan), omr.jpeg(scan, True),
+            json.dumps(grids), '-' * len(answers))
+
+
+def seed(conn):
+    answers, image, thumb, grids, marks = sample()
+    eid = conn.insert("""INSERT INTO exams(name,answers,options,reward,penalty,sample)
+                         VALUES(?,?,4,400,100,1)""", ('Maths Practice 01', answers))
+    conn.insert("""INSERT INTO sheets(exam_id,name,image,thumb,grids,marks)
+                   VALUES(?,?,?,?,?,?)""", (eid, 'demo-omr-80.png', image, thumb, grids, marks))
 
 
 def initialize():
@@ -40,29 +73,69 @@ def initialize():
             conn.lock_writes()
             conn.create_schema()
             if not conn.execute('SELECT id FROM exams LIMIT 1').fetchone():
-                with (DEMO/'answer-key-80.csv').open(encoding='utf-8-sig') as f:
-                    answers = [row['Answer'] for row in csv.DictReader(f)]
-                scan = omr.read_scan(DEMO/'demo-omr-80.png')
-                grids = omr.detect(scan, len(answers), 4)
-                eid = conn.insert("""INSERT INTO exams(name,answers,options,reward,penalty,sample)
-                                     VALUES(?,?,4,400,100,1)""",
-                                  ('Maths Practice 01',json.dumps(answers)))
-                insert_sheet(eid, 'demo-omr-80.png', scan, grids, len(answers))
+                seed(conn)
         ready = True
 
 
-@app.before_request
-def require_admin():
-    if request.path == '/healthz':
-        return ('ok', 200) if ready else ('Starting', 503)
-    if not DATABASE or len(PASSWORD) < 16:
-        return Response('OMRdesk setup required. Configure DATABASE_URL and OMR_ADMIN_PASSWORD in Render, then redeploy.',status=503,mimetype='text/plain')
-    auth = request.authorization
-    if not (auth and auth.type == 'basic' and auth.username == 'admin' and
-            hmac.compare_digest((auth.password or '').encode(), PASSWORD)):
-        return Response('Sign in to OMRdesk.',401,{'WWW-Authenticate':'Basic realm="OMRdesk", charset="UTF-8"'})
-    if request.path.startswith('/api/'):
-        initialize()
+def admin_enabled():
+    return bool(DATABASE and len(PASSWORD) >= 16)
+
+
+@app.get('/healthz')
+def health():
+    return 'ok'
+
+
+@app.get('/admin')
+def admin():
+    if not admin_enabled():
+        return 'Admin access is unavailable.', 503
+    if not session.get('admin'):
+        return render_template('login.html')
+    return render_template('index.html', demo=False)
+
+
+@app.post('/admin/login')
+def login():
+    if not admin_enabled():
+        abort(503)
+    request.max_content_length = 8192
+    data = request.get_json()
+    password = data.get('password') if isinstance(data, dict) else None
+    if not isinstance(password, str) or not hmac.compare_digest(password.encode(), PASSWORD):
+        abort(401, 'Incorrect admin password.')
+    session.clear()
+    session['admin'] = True
+    return jsonify(ok=True)
+
+
+@app.post('/admin/logout')
+def logout():
+    session.clear()
+    return jsonify(ok=True)
+
+
+@api.before_request
+def select_storage():
+    if request.blueprint == 'demo':
+        # The browser compresses scans to at most 4.2 MB before upload.
+        request.max_content_length = 5*1024*1024 if request.endpoint == 'demo.upload' else 512*1024
+        token = request.cookies.get(DEMO_COOKIE)
+        key, conn = demos.acquire(token, create=request.endpoint == 'demo.state')
+        if conn is None:
+            abort(409, 'Demo expired. Reload the page to start again.')
+        g.db = conn
+        g.demo = True
+        if token != key:
+            with conn:
+                seed(conn)
+            g.new_demo = key
+        return
+
+    if not admin_enabled() or not session.get('admin'):
+        abort(401, 'Sign in at /admin to access student records.')
+    g.db = Database(DATABASE)
+    initialize()
 
 
 def scan_jpeg(im):
@@ -80,7 +153,10 @@ def scan_jpeg(im):
 @app.teardown_appcontext
 def close_db(_):
     if conn := g.pop("db", None):
-        conn.close()
+        if g.get('demo'):
+            demos.release(conn)
+        else:
+            conn.close()
 
 
 def insert_sheet(eid, name, im, grids, n, marks=None):
@@ -92,6 +168,8 @@ def insert_sheet(eid, name, im, grids, n, marks=None):
 
 @app.after_request
 def protect(response):
+    if 'new_demo' in g:
+        response.set_cookie(DEMO_COOKIE, g.new_demo, secure=True, httponly=True, samesite='Strict')
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -113,6 +191,13 @@ def http_error(ex):
     return jsonify(error=message), ex.code
 
 
+@app.errorhandler(sqlite3.OperationalError)
+def demo_error(ex):
+    if ex.sqlite_errorcode == sqlite3.SQLITE_FULL:
+        return jsonify(error='Demo storage is full. Remove a sheet to make room.'), 413
+    raise ex
+
+
 @app.errorhandler(ValueError)
 def input_error(ex):
     return jsonify(error=str(ex)), 400
@@ -120,7 +205,7 @@ def input_error(ex):
 
 @app.get("/")
 def home():
-    return Response((ROOT/'index.html').read_text(encoding='utf-8'),mimetype='text/html')
+    return render_template('index.html', demo=True)
 
 
 def one(sql, params):
@@ -156,7 +241,7 @@ def sheets(test):
     return [sheet_result(row, test) for row in rows]
 
 
-@app.get("/api/state")
+@api.get("/state")
 def state():
     exams = [dict(row) for row in db().execute("SELECT id,name,sample FROM exams ORDER BY id DESC")]
     eid = request.args.get('exam', type=int)
@@ -185,19 +270,23 @@ def check_revision(test, revision):
         abort(409, "This exam has changed. Reload the page before editing.")
 
 
-@app.post("/api/answer-list")
+@api.post("/answer-list")
 def read_answers():
     file = request.files.get('file')
     if not file:
         raise ValueError("Select an answer list.")
-    return jsonify(answers=parse_answers(file))
+    return jsonify(answers=parse_answers(file, demo=g.get('demo', False)))
 
 
-@app.post("/api/exams")
+@api.post("/exams")
 def save_exam():
     data = request.get_json()
+    if not isinstance(data, dict):
+        abort(400)
     name = clean_name(data.get("name"))
     answers = data.get('answers')
+    if g.get('demo') and isinstance(answers, list) and len(answers) > 2000:
+        raise ValueError("Use up to 2000 questions in the public demo.")
     if not isinstance(answers, list) or not answers or not all(
             isinstance(a, str) and 1 <= len(a.strip()) <= 12 for a in answers):
         raise ValueError("Enter an answer for every question, up to 12 characters each.")
@@ -207,6 +296,8 @@ def save_exam():
         raise ValueError("Use 2 to 8 bubbles per row.")
     values = (name, json.dumps(answers), options, money(data.get("reward"), 1), money(data.get("penalty"), 0))
     eid = data.get("id")
+    if eid is not None and (type(eid) is not int or not 0 < eid < 2**31):
+        abort(400)
     with db() as conn:
         conn.lock_writes()
         if eid is None:
@@ -232,7 +323,7 @@ def save_exam():
     return jsonify(id=eid)
 
 
-@app.post("/api/exams/<int:eid>/sheets")
+@api.post("/exams/<int:eid>/sheets")
 def upload(eid):
     file = request.files.get("file")
     if not file:
@@ -250,7 +341,7 @@ def upload(eid):
     return jsonify(id=sid)
 
 
-@app.get("/api/sheets/<int:sid>/image")
+@api.get("/sheets/<int:sid>/image")
 def image(sid):
     field = "thumb" if "thumb" in request.args else "image"
     row = one(f"SELECT {field} FROM sheets WHERE id=?", (sid,))
@@ -274,9 +365,11 @@ def validate_grids(items, n):
     return grids
 
 
-@app.route("/api/sheets/<int:sid>", methods=["PATCH", "DELETE"])
+@api.route("/sheets/<int:sid>", methods=["PATCH", "DELETE"])
 def update(sid):
     data = request.get_json()
+    if not isinstance(data, dict):
+        abort(400)
     with db() as conn:
         conn.lock_writes()
         row = one(f"SELECT {SHEET_COLUMNS} FROM sheets WHERE id=?", (sid,))
@@ -317,7 +410,7 @@ def update(sid):
     return jsonify(sheet_result(row, test))
 
 
-@app.get("/api/exams/<int:eid>/results.csv")
+@api.get("/exams/<int:eid>/results.csv")
 def export(eid):
     test = exam(eid)
     out = io.StringIO()
@@ -335,3 +428,5 @@ def export(eid):
                     headers={'Content-Disposition': f'attachment; filename="exam-{eid}-results.csv"'})
 
 
+app.register_blueprint(api, url_prefix='/api')
+app.register_blueprint(api, name='demo', url_prefix='/demo/api')

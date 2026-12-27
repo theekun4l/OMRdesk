@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin sign in · OMRdesk</title>
+<link rel="icon" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/forms.css">
+</head>
+<body>
+<main class="wrap">
+  <form id="login" method="post" class="card">
+    <a href="/" class="brand"><img src="/static/logo.svg" alt="">OMRdesk</a>
+    <h2>Admin sign in</h2>
+    <label>Admin password<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" disabled>Sign in</button>
+    <div role="alert" id="dialog-error"></div>
+    <a href="/" class="btn">Return to public demo</a>
+  </form>
+</main>
+<script src="/static/auth.js"></script>
+</body></html>

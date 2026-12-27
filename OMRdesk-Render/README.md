@@ -1,15 +1,21 @@
 # OMRdesk on Render
 
-Review cropped OMR responses beside a manually entered or uploaded answer key. Checks and scans are stored in PostgreSQL. The server calculates the marks and exports results to CSV.
+Open `/` to review the bundled 80-question OMR sheet without signing in. Practice adjusting crops, checking responses, setting marks and exporting CSV results. Use sample data only.
+
+Each browser gets a temporary SQLite database through `/demo/api/`. A secure, HTTP-only cookie identifies that workspace. It expires after 30 idle minutes by default (`OMR_DEMO_IDLE_MINUTES`). The server discards inactive databases on subsequent demo requests. Each database holds up to 16 MiB. A new visitor can displace the least recently used idle workspace when all 64 slots are occupied.
+
+The demo supports 2,000 questions per exam. Answer list requests can contain up to 512 KiB including form data. Workbooks can expand to 2 MiB. The browser compresses large scans before upload.
+
+For real exams, select **Admin sign in** or open `/admin` over HTTPS. Enter the existing Render admin password. Only signed-in admins can use `/api/` and access PostgreSQL. Sign out when finished. Admin sessions last up to four hours. Keep one Gunicorn worker as configured. Worker restarts clear demo workspaces and sign admins out.
 
 ## Publish
 
-1. Put the contents of this folder at the top level of a private GitHub repository. Keep `render.yaml`, `server.py` and `requirements.txt` at the root. Keep `public/` intact.
-2. Open the [Render dashboard](https://dashboard.render.com/), choose **New → Blueprint**, and select the repository. Grant Render access to that repository if requested.
+1. Keep this directory and its assets together under `OMRdesk-Render/` in the GitHub repository.
+2. For a new service, open the [Render dashboard](https://dashboard.render.com/), choose **New → Blueprint**, select the repository and set the Blueprint path to `OMRdesk-Render/render.yaml`.
 3. Review the two free resources and enter a private password of at least 16 characters for `OMR_ADMIN_PASSWORD` directly in Render. Keep that password out of Git and chat. Apply the Blueprint.
-4. Open the web service URL and sign in as `admin`. Check the 80-question demo or choose **New exam**. Only the health endpoint is accessible without credentials.
+4. For updates to an existing service, deploy the latest commit manually. Verify the public demo, then sign in to check private access.
 
-The sample exam appears once on the first boot. The server creates its tables under a transaction lock and starts serving traffic after database setup succeeds. Existing exams are preserved on restart.
+The public demo and `/healthz` work independently of PostgreSQL. Missing database configuration or a missing or short password disables admin access. The first authenticated API request initializes the database under a transaction lock and adds a sample only if there are no exams. Existing records are preserved.
 
 ## Data and costs
 

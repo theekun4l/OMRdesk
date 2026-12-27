@@ -9,19 +9,28 @@
 <link rel="stylesheet" href="/static/forms.css">
 <link rel="stylesheet" href="/static/responsive.css">
 </head>
-<body>
+<body data-api="{{ '/demo/api/' if demo else '/api/' }}">
+<div class="mode"><div class="wrap">
+{% if demo %}
+<span><strong>Public demo</strong> · Changes are temporary. Use sample data only.</span>
+<a href="/admin">Admin sign in</a>
+{% else %}
+<span><strong>Admin</strong> · Private records</span>
+<button id="logout">Sign out</button>
+{% endif %}
+</div></div>
 <header><div class="wrap bar">
-<a href="/" class="brand"><img src="/static/logo.svg" alt="">OMRdesk</a>
+<a href="{{ '/' if demo else '/admin' }}" class="brand"><img src="/static/logo.svg" alt="">OMRdesk</a>
 <nav aria-label="Workspace"></nav>
 <div class="tools">
 <button data-act="new" class="btn small" id="new"></button>
 <button class="icon-btn" data-act="help" id="help" aria-label="How to use OMRdesk" title="Help"></button>
-<span class="avatar" title="Exam admin">AD</span>
 </div>
 </div></header>
 <main class="wrap" id="main" aria-live="off"></main>
 <dialog id="modal"></dialog>
 <div role="status" id="toast" hidden></div>
+{% if not demo %}<script src="/static/auth.js"></script>{% endif %}
 <script src="/static/icons.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/exams.js"></script>

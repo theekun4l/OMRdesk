@@ -14,6 +14,9 @@ services:
         value: "3.12.10"
       - key: OPENBLAS_NUM_THREADS
         value: "1"
+      # Demo databases and admin sessions live in the single worker above.
+      - key: OMR_DEMO_IDLE_MINUTES
+        value: "30"
       - key: OMR_ADMIN_PASSWORD
         sync: false
       - key: DATABASE_URL

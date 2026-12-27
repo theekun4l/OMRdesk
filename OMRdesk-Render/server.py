@@ -1,10 +1,6 @@
-"""Render entry point. Verify configuration and database before serving traffic."""
-from app import app, initialize, DATABASE, PASSWORD
+"""Prepare the public sample without accessing the private database."""
+from app import app, admin_enabled, sample
 
-if not DATABASE:
-    raise RuntimeError("Connect a Postgres database to DATABASE_URL.")
-if len(PASSWORD) < 16:
-    raise RuntimeError("Set OMR_ADMIN_PASSWORD to a private password of at least 16 characters.")
-
-with app.app_context():
-    initialize()
+sample()
+if not admin_enabled():
+    app.logger.warning("Admin disabled. Configure DATABASE_URL and a 16+ character OMR_ADMIN_PASSWORD.")

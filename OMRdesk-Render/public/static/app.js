@@ -2,7 +2,8 @@ const $ = s => document.querySelector(s)
 const $$ = s => Array.from(document.querySelectorAll(s))
 const modal = $('#modal')
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const imageUrl = s => '/api/sheets/'+s.id+'/image'
+const apiBase = document.body.dataset.api
+const imageUrl = s => apiBase+'sheets/'+s.id+'/image'
 let exam, exams, sheets, sheet, tab = 'review', toastTimer, keyDraft
 let saving = Promise.resolve(), pending = 0, failed = false
 const reviewSize = 100
@@ -14,7 +15,7 @@ async function request(url, method='GET', body) {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(body)
   }
-  const res = await fetch('/api/'+url, {method, body, headers})
+  const res = await fetch(apiBase+url, {method, body, headers})
   const data = await res.json().catch(()=>({error:'Server error. Please try again.'}))
   if (!res.ok) throw new Error(data.error || 'Unable to save.')
   return data
@@ -41,13 +42,13 @@ function dialog(title, content, kind='') {
 function footer(action, label, extra='') {
   return `<div class="buttons"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary ${extra}" data-act="${action}">${label}</button></div>`
 }
-async function load(eid=localStorage.exam, sid=localStorage.sheet, page='review') {
+async function load(eid=localStorage[apiBase+'exam'], sid=localStorage[apiBase+'sheet'], page='review') {
   const data = await request('state?exam=' + encodeURIComponent(eid || ''))
   exams = data.exams
   exam = data.exam
   sheets = data.sheets
   sheet = sheets.find(s=>s.id===Number(sid)) || sheets[0]
-  localStorage.exam = exam.id
+  localStorage[apiBase+'exam'] = exam.id
   show(page)
 }
 function show(page) {
@@ -55,7 +56,7 @@ function show(page) {
   tab = page
   firstQuestion = 0
   keyDraft = null
-  if (sheet) localStorage.sheet = sheet.id
+  if (sheet) localStorage[apiBase+'sheet'] = sheet.id
   render()
   window.scrollTo(0,0)
 }
@@ -64,7 +65,7 @@ function render() {
   document.title = pages[tab] + ' · OMRdesk'
   $('nav').innerHTML = Object.entries(pages).map(([id, title])=>`<button data-act="${id}" class="${id===tab?'active':''}">${icon(id)}${title}</button>`).join('')
   const action = tab==='review' ? `<button data-act="upload" class="btn primary">${icon('upload')} Upload sheets</button>` :
-    tab==='results' && sheets.length ? `<a class="btn primary" href="/api/exams/${exam.id}/results.csv">${icon('download')} Export CSV</a>` : ''
+    tab==='results' && sheets.length ? `<a class="btn primary" href="${apiBase}exams/${exam.id}/results.csv">${icon('download')} Export CSV</a>` : ''
   $('#main').innerHTML = `<section class="titlebar">
     <div><div class="examtitle"><h1><button data-act="switch" title="Switch exam">${esc(exam.name)} ${icon('down',22,2.3)}</button></h1>
     ${exam.sample?'<span class="sample">Demo</span>':''}</div>

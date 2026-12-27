@@ -19,6 +19,12 @@ h3{font-size:16px;font-weight:600}
 p{line-height:1.55;color:var(--muted)}
 b,strong{font-weight:600}
 .wrap{width:min(1200px,92%);margin:auto}
+.mode{background:var(--soft);font-size:13px}
+.mode .wrap{display:flex;align-items:center;justify-content:space-between;padding:9px 0;gap:16px}
+.mode a,.mode button{white-space:nowrap;color:var(--accent);font-weight:600}
+.mode a:hover,.mode button:hover{text-decoration:underline}
+#login{display:grid;gap:20px;width:min(390px,100%);margin:12vh auto;padding:28px}
+#login #dialog-error:empty{display:none}
 header{background:white;border-bottom:1px solid var(--line)}
 .bar,nav,.brand,.tools,.titlebar,.scheme,.examtitle,.toolbar,.filename,.row-actions,.score-header,.score-flex,.queue-header,.steps,.buttons,.dialogbar,.legend>div,.live,#saved{display:flex;align-items:center}
 .bar{height:74px;justify-content:space-between}
