@@ -1,0 +1,81 @@
+Question No,Question,A,B,C,D
+1,What is 148 + 267?,405,515,416,415
+2,What is 376 + 458?,824,934,835,834
+3,What is 237 + 689?,926,927,916,1026
+4,What is 584 + 369?,953,1053,943,954
+5,What is 729 + 537?,1267,1366,1256,1266
+6,Subtract 268 from 704.,436,446,336,438
+7,Subtract 375 from 943.,568,570,578,468
+8,Subtract 497 from 821.,224,326,324,334
+9,Subtract 147 from 612.,475,365,465,467
+10,Subtract 723 from 1500.,777,779,787,677
+11,What is 16 times 14?,224,238,214,208
+12,What is 27 times 13?,351,324,364,341
+13,What is 19 times 17?,313,340,323,304
+14,What is 34 times 15?,525,510,476,500
+15,What is 48 times 12?,588,576,566,528
+16,What is 384 divided by 12?,32,33,30,35
+17,What is 342 divided by 18?,22,19,17,20
+18,What is 330 divided by 15?,22,20,23,25
+19,What is 560 divided by 16?,35,33,36,38
+20,What is 559 divided by 13?,41,44,43,46
+21,What is 15% of 240?,46,36,39,31
+22,What is 25% of 364?,86,91,101,94
+23,What is 12% of 350?,52,45,37,42
+24,What is 35% of 180?,66,73,63,58
+25,What is 18% of 450?,91,84,76,81
+26,What is 2/3 of 42?,28,14,42,29
+27,What is 3/5 of 75?,30,45,46,60
+28,What is 4/7 of 147?,63,105,84,85
+29,What is 5/8 of 96?,72,60,48,61
+30,What is 7/12 of 192?,112,128,96,113
+31,Solve for x if 3x + 7 = 43.,10,16,13,12
+32,Solve for x if 5x + 9 = 49.,12,9,8,6
+33,Solve for x if 4x + 13 = 81.,15,18,21,17
+34,Solve for x if 7x + 2 = 65.,10,13,9,7
+35,Solve for x if 6x + 11 = 89.,11,17,13,14
+36,"Add the same number each time. What follows 5, 9, 13, 17?",20,25,23,21
+37,"Add the same number each time. What follows 9, 16, 23, 30?",36,39,44,37
+38,"Add the same number each time. What follows 12, 21, 30, 39?",57,48,47,50
+39,"Add the same number each time. What follows 16, 27, 38, 49?",62,59,71,60
+40,"Add the same number each time. What follows 27, 33, 39, 45?",51,50,53,57
+41,A rectangle is 9 cm long and 8 cm wide. What is its area in square cm?,34,81,64,72
+42,A rectangle is 12 cm long and 7 cm wide. What is its area in square cm?,38,96,84,77
+43,A rectangle is 17 cm long and 6 cm wide. What is its area in square cm?,46,96,119,102
+44,A rectangle is 15 cm long and 13 cm wide. What is its area in square cm?,210,182,56,195
+45,A rectangle is 21 cm long and 9 cm wide. What is its area in square cm?,60,180,210,189
+46,What is the perimeter in cm of a square with side 6 cm?,18,24,12,36
+47,What is the perimeter in cm of a square with side 11 cm?,33,44,22,121
+48,What is the perimeter in cm of a square with side 14 cm?,42,56,28,196
+49,What is the perimeter in cm of a square with side 19 cm?,38,361,76,57
+50,What is the perimeter in cm of a square with side 23 cm?,46,69,92,529
+51,"Find the arithmetic mean of 8, 12 and 16.",12,11,16,14
+52,"Find the arithmetic mean of 14, 21 and 25.",19,20,22,24
+53,"Find the arithmetic mean of 19, 27 and 32.",26,30,28,25
+54,"Find the arithmetic mean of 25, 30 and 41.",36,31,32,34
+55,"Find the arithmetic mean of 18, 40 and 47.",35,37,39,34
+56,What is the greatest common divisor of 18 and 24?,7,4,6,12
+57,What is the greatest common divisor of 21 and 35?,5,8,7,14
+58,What is the greatest common divisor of 32 and 48?,17,16,32,14
+59,What is the greatest common divisor of 27 and 45?,7,9,18,10
+60,What is the greatest common divisor of 36 and 60?,13,24,12,10
+61,What is the least common multiple of 6 and 8?,14,24,27,48
+62,What is the least common multiple of 9 and 12?,72,21,39,36
+63,What is the least common multiple of 10 and 15?,30,60,25,33
+64,What is the least common multiple of 14 and 21?,45,35,84,42
+65,What is the least common multiple of 15 and 20?,60,63,120,35
+66,What is the positive square root of 169?,12,13,16,14
+67,What is the positive square root of 256?,19,16,17,15
+68,What is the positive square root of 324?,21,19,18,17
+69,What is the positive square root of 576?,27,23,25,24
+70,What is the positive square root of 729?,30,27,28,26
+71,An item costs Rs 800. What is its price in rupees after a 15% discount?,655,120,680,730
+72,An item costs Rs 1200. What is its price in rupees after a 20% discount?,960,935,240,1010
+73,An item costs Rs 950. What is its price in rupees after a 10% discount?,905,95,830,855
+74,An item costs Rs 720. What is its price in rupees after a 25% discount?,180,515,540,590
+75,An item costs Rs 1500. What is its price in rupees after a 30% discount?,450,1050,1025,1100
+76,A bus travels at 45 km/h for 3 hours. How far does it travel in km?,135,125,140,180
+77,A bus travels at 56 km/h for 4 hours. How far does it travel in km?,280,229,214,224
+78,A bus travels at 65 km/h for 5 hours. How far does it travel in km?,330,315,390,325
+79,A bus travels at 72 km/h for 6 hours. How far does it travel in km?,504,437,432,422
+80,A bus travels at 80 km/h for 7 hours. How far does it travel in km?,640,560,550,565

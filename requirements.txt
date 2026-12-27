@@ -1,0 +1,5 @@
+Flask==3.1.2
+Pillow==12.1.1
+numpy==2.4.3
+opencv-python==4.13.0.92
+openpyxl==3.1.5

@@ -1,0 +1,7 @@
+Flask==3.1.2
+Pillow==12.1.1
+numpy==2.4.3
+opencv-python-headless==4.13.0.92
+openpyxl==3.1.5
+psycopg2-binary==2.9.11
+gunicorn==25.3.0

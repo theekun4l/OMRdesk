@@ -1,0 +1,9 @@
+*
+!Dockerfile
+!requirements-hosted.txt
+!app.py
+!omr.py
+!answer_list.py
+!web.py
+!static/
+!static/**

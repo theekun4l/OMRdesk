@@ -1,0 +1,16 @@
+.test/
+__pycache__/
+.venv/
+*.sqlite3*
+*.pyc
+node_modules/
+.build/
+*.exe
+*.spec
+.omrdesk-window/
+.env
+.env.*
+sites/
+OMRdesk-Deploy.zip
+OMRdesk-Render.zip
+OMRdesk-Vercel.zip
